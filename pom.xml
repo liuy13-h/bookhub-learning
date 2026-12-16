@@ -43,6 +43,19 @@
             <artifactId>jakarta.servlet.jsp.jstl</artifactId>
             <version>3.0.1</version>
         </dependency>
+        <!-- Spring IoC 核心容器（对应 CH04 P31–P46） -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+            <version>6.2.1</version>
+        </dependency>
+
+        <!-- Spring AOP 与 AspectJ 注解支持（对应 CH04 P60–P69） -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-aspects</artifactId>
+            <version>6.2.1</version>
+        </dependency>
     </dependencies>
 
     <!-- 3. 方便用 mvn exec:java 启动 -->
