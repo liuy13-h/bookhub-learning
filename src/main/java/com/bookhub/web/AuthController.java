@@ -51,9 +51,6 @@ public class AuthController {
 
     @GetMapping("/home")
     public String home(HttpSession session, Model model) {
-        if (session.getAttribute("loginUser") == null) {
-            return "redirect:/login";
-        }
         model.addAttribute("books", bookService.listAllBooks());
         return "home"; // 自动解析为 templates/home.html
     }
