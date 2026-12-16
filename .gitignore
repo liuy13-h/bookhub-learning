@@ -1,0 +1,5 @@
+target/
+.idea/
+*.iml
+tomcat.8080/
+run_*.txt
