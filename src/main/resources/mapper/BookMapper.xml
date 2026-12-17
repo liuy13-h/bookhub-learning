@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.bookhub.persistence.BookMapper">
+
+    <resultMap id="bookMap" type="com.bookhub.model.Book">
+        <constructor>
+            <idArg column="id" javaType="long"/>
+            <arg column="isbn" javaType="string"/>
+            <arg column="title" javaType="string"/>
+            <arg column="author" javaType="string"/>
+            <arg column="category" javaType="string"/>
+            <arg column="available_copies" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findByConditions" resultMap="bookMap">
+        SELECT id, isbn, title, author, category, available_copies
+        FROM books
+        <where>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="minCopies != null">
+                AND available_copies &gt;= #{minCopies}
+            </if>
+        </where>
+        ORDER BY id
+    </select>
+
+    <select id="findByIsbn" resultMap="bookMap">
+        SELECT id, isbn, title, author, category, available_copies
+        FROM books
+        WHERE isbn = #{isbn}
+    </select>
+
+</mapper>

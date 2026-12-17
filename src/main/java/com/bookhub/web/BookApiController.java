@@ -23,21 +23,17 @@ public class BookApiController {
         this.bookService = bookService;
     }
 
-    // 1. 查询参数 + 校验：GET /api/books?minCopies=1
     @GetMapping
-    public List<Book> list(@RequestParam(defaultValue = "0")
-                           @Min(value = 0, message = "最小库存不能为负数") int minCopies) {
-        return bookService.listAllBooks().stream()
-                .filter(b -> b.getAvailableCopies() >= minCopies)
-                .toList();
+    public List<Book> list(@RequestParam(required = false) String category,
+                           @RequestParam(required = false)
+                           @Min(value = 0, message = "最小库存不能为负数") Integer minCopies) {
+        return bookService.searchBooks(category, minCopies);
     }
 
-    // 2. 路径变量：GET /api/books/978-7-111
     @GetMapping("/{isbn}")
     public Book detail(@PathVariable("isbn") String isbn) {
-        return bookService.listAllBooks().stream()
-                .filter(b -> b.getIsbn().equals(isbn))
-                .findFirst()
+        return bookService.findByIsbn(isbn)
                 .orElseThrow(() -> new BookNotFoundException("未找到 ISBN 为 " + isbn + " 的图书"));
     }
+
 }
