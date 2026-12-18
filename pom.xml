@@ -57,6 +57,18 @@
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- 路线一：Spring Data JPA（底层默认使用 Hibernate，对应 CH07 P20–P33） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!-- 路线二：MyBatis-Plus（替换原 mybatis-spring-boot-starter，兼容 Spring Boot 3.4） -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <version>3.5.10.1</version>
+        </dependency>
     </dependencies>
 
     <build>

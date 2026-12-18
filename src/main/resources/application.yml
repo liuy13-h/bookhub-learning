@@ -9,6 +9,10 @@ spring:
   sql:
     init:
       mode: always   # 启动时自动执行 schema.sql 和 data.sql
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: none
 
 mybatis:
   mapper-locations: classpath*:mapper/*.xml
