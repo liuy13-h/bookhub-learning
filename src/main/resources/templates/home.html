@@ -2,30 +2,144 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>BookHub - 馆藏目录</title>
+    <title>BookHub - 馆藏目录（AJAX 异步版）</title>
 </head>
 <body>
 <h2>欢迎你，<span th:text="${session.loginUser.displayName}">读者</span>！</h2>
 <p><a href="/logout">退出登录</a></p>
 
-<h3>馆藏图书列表</h3>
+<h3>馆藏图书列表（无刷新筛选与借还）</h3>
+
+<!-- 1. 筛选控制区：变化时发 AJAX 请求，不提交整页表单 -->
+<div style="margin-bottom: 12px;">
+    分类筛选：
+    <select id="categorySelect">
+        <option value="">全部分类</option>
+        <option value="CS">CS</option>
+        <option value="Java">Java</option>
+        <option value="Architecture">Architecture</option>
+    </select>
+
+    <label style="margin-left: 12px;">
+        <input type="checkbox" id="onlyAvailable"> 仅看可借
+    </label>
+
+    <button id="test404Btn" style="margin-left: 12px;">测试 404 错误分支</button>
+    <span id="statusText" style="margin-left: 12px; color: blue;"></span>
+</div>
+
+<!-- 2. 表格主体：tbody 留空或由 JS 动态局部替换 -->
 <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
     <tr>
         <th>ISBN</th>
         <th>书名</th>
         <th>作者</th>
-        <th>可借状态</th>
+        <th>分类</th>
+        <th>可借库存</th>
+        <th>异步操作</th>
     </tr>
-    <tr th:each="book : ${books}">
-        <td th:text="${book.isbn}"></td>
-        <td th:text="${book.title}"></td>
-        <td th:text="${book.author}"></td>
-        <td>
-                <span th:if="${book.availableCopies > 0}"
-                      th:text="'可借（剩余 ' + ${book.availableCopies} + ' 本）'"></span>
-            <span th:unless="${book.availableCopies > 0}" style="color: gray;">已借完</span>
-        </td>
-    </tr>
+    </thead>
+    <tbody id="bookTableBody">
+    <tr><td colspan="6">加载中...</td></tr>
+    </tbody>
 </table>
+
+<script>
+    const categorySelect = document.getElementById("categorySelect");
+    const onlyAvailable = document.getElementById("onlyAvailable");
+    const bookTableBody = document.getElementById("bookTableBody");
+    const statusText = document.getElementById("statusText");
+
+    // 核心函数：用 Fetch API + async/await 发起异步请求（对应 CH08 P47–P55）
+    async function fetchJson(url) {
+        // 第一次 await：拿到 HTTP 响应头与状态（此时正文可能还在路上）
+        const response = await fetch(url, {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+        });
+
+        // 关键坑点（CH08 P52–P53）：Fetch 遇到 404/500 不会自动报错，必须手动检查 response.ok！
+        if (!response.ok) {
+            throw new Error(`HTTP 请求失败，状态码：${response.status}`);
+        }
+
+        // 第二次 await：把响应体异步解析成 JS 对象/数组
+        return await response.json();
+    }
+
+    // 局部加载并渲染图书表格
+    async function loadBooks() {
+        const params = new URLSearchParams();
+        if (categorySelect.value) {
+            params.set("category", categorySelect.value);
+        }
+        if (onlyAvailable.checked) {
+            params.set("minCopies", "1");
+        }
+
+        const url = "/api/books" + (params.toString() ? `?${params.toString()}` : "");
+        statusText.textContent = "加载中...";
+
+        try {
+            const books = await fetchJson(url);
+            renderTable(books);
+            statusText.textContent = `已更新（共 ${books.length} 本）`;
+        } catch (err) {
+            statusText.textContent = err.message;
+        }
+    }
+
+    // 只更新 tbody 内部的 DOM，页面其余部分（下拉框、滚动条、输入焦点）全部保留！
+    function renderTable(books) {
+        if (books.length === 0) {
+            bookTableBody.innerHTML = `<tr><td colspan="6">暂无符合条件的图书</td></tr>`;
+            return;
+        }
+        bookTableBody.innerHTML = books.map(book => `
+                <tr>
+                    <td>${book.isbn}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td>${book.category}</td>
+                    <td>${book.availableCopies > 0 ? `可借（${book.availableCopies}）` : `<span style="color:gray">已借完</span>`}</td>
+                    <td>
+                        <button onclick="borrowOrReturn('borrow', '${book.isbn}')" ${book.availableCopies <= 0 ? 'disabled' : ''}>借 1 本</button>
+                        <button onclick="borrowOrReturn('return', '${book.isbn}')">还 1 本</button>
+                    </td>
+                </tr>
+            `).join("");
+    }
+
+    // 异步借书 / 还书，然后局部刷新表格
+    async function borrowOrReturn(action, isbn) {
+        const url = action === "borrow"
+            ? `/api/orm/jpa/borrow/${isbn}`
+            : `/api/orm/plus/return/${isbn}`;
+        try {
+            statusText.textContent = "处理中...";
+            await fetchJson(url);
+            await loadBooks(); // 重新局部拉取列表
+        } catch (err) {
+            statusText.textContent = err.message;
+        }
+    }
+
+    // 测试 404 分支：验证 !response.ok 如何捕获服务端错误
+    document.getElementById("test404Btn").addEventListener("click", async () => {
+        try {
+            statusText.textContent = "请求不存在的图书...";
+            await fetchJson("/api/books/999-not-exist");
+        } catch (err) {
+            statusText.textContent = "成功捕获错误：" + err.message;
+        }
+    });
+
+    categorySelect.addEventListener("change", loadBooks);
+    onlyAvailable.addEventListener("change", loadBooks);
+
+    // 页面打开后首次异步加载
+    loadBooks();
+</script>
 </body>
 </html>
