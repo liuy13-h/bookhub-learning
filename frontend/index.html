@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>BookHub - 独立前端工程（Vite 5173）</title>
+</head>
+<body>
+    <h1>BookHub 校园图书系统（前后端分离版）</h1>
+
+    <!-- 登录区 -->
+    <section id="loginSection" style="display: none;">
+        <h3>读者登录</h3>
+        <p id="loginError" style="color: red;"></p>
+        <form id="loginForm">
+            借阅证号：<input id="usernameInput" placeholder="reader" required><br><br>
+            密&nbsp;&nbsp;&nbsp;&nbsp;码：<input id="passwordInput" type="password" placeholder="123456" required><br><br>
+            <button type="submit">登录</button>
+        </form>
+    </section>
+
+    <!-- 主界面区 -->
+    <section id="appSection" style="display: none;">
+        <p>当前读者：<strong id="userDisplay"></strong> <button id="logoutBtn">退出登录</button></p>
+        <div style="margin-bottom: 12px;">
+            分类：
+            <select id="categorySelect">
+                <option value="">全部分类</option>
+                <option value="CS">CS</option>
+                <option value="Java">Java</option>
+                <option value="Architecture">Architecture</option>
+            </select>
+            <label style="margin-left: 12px;"><input type="checkbox" id="onlyAvailable"> 仅看可借</label>
+            <span id="statusText" style="margin-left: 12px; color: blue;"></span>
+        </div>
+        <table border="1" cellpadding="6" cellspacing="0">
+            <thead>
+                <tr><th>ISBN</th><th>书名</th><th>作者</th><th>分类</th><th>可借库存</th><th>操作</th></tr>
+            </thead>
+            <tbody id="bookTableBody"></tbody>
+        </table>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
