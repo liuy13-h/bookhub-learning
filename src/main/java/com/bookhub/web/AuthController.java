@@ -16,7 +16,6 @@ public class AuthController {
     private final LoginService loginService;
     private final BookService bookService;
 
-    // Spring IoC 自动注入（不再自己 new！）
     public AuthController(LoginService loginService, BookService bookService) {
         this.loginService = loginService;
         this.bookService = bookService;
@@ -24,7 +23,7 @@ public class AuthController {
 
     @GetMapping({"/", "/login"})
     public String loginPage() {
-        return "login"; // 逻辑视图名 → 自动解析为 templates/login.html
+        return "login";
     }
 
     @PostMapping("/login")
@@ -35,7 +34,7 @@ public class AuthController {
         String cleanUser = username.trim();
         if (cleanUser.isEmpty() || password.isEmpty()) {
             model.addAttribute("error", "借阅证号和密码不能为空");
-            return "login"; // 相当于 forward 到 login.html
+            return "login";
         }
 
         LoginResult result = loginService.login(cleanUser, password);
@@ -46,13 +45,13 @@ public class AuthController {
         }
 
         session.setAttribute("loginUser", result.getUser());
-        return "redirect:/home"; // 相当于 response.sendRedirect("/home")
+        return "redirect:/home";
     }
 
     @GetMapping("/home")
-    public String home(HttpSession session, Model model) {
+    public String home(Model model) {
         model.addAttribute("books", bookService.listAllBooks());
-        return "home"; // 自动解析为 templates/home.html
+        return "home";
     }
 
     @GetMapping("/logout")

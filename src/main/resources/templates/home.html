@@ -51,21 +51,17 @@
     const bookTableBody = document.getElementById("bookTableBody");
     const statusText = document.getElementById("statusText");
 
-    // 核心函数：用 Fetch API + async/await 发起异步请求（对应 CH08 P47–P55）
-    async function fetchJson(url) {
-        // 第一次 await：拿到 HTTP 响应头与状态（此时正文可能还在路上）
+    async function fetchJson(url, options = {}) {
         const response = await fetch(url, {
-            method: "GET",
-            headers: { "Accept": "application/json" }
+            method: options.method || "GET",
+            headers: { "Accept": "application/json, application/problem+json", ...options.headers },
+            body: options.body
         });
-
-        // 关键坑点（CH08 P52–P53）：Fetch 遇到 404/500 不会自动报错，必须手动检查 response.ok！
         if (!response.ok) {
-            throw new Error(`HTTP 请求失败，状态码：${response.status}`);
+            const problem = await response.json().catch(() => ({}));
+            throw new Error(problem.detail ? `${problem.detail} (${problem.code || response.status})` : `HTTP ${response.status}`);
         }
-
-        // 第二次 await：把响应体异步解析成 JS 对象/数组
-        return await response.json();
+        return response.status === 204 ? null : await response.json();
     }
 
     // 局部加载并渲染图书表格
@@ -111,15 +107,12 @@
             `).join("");
     }
 
-    // 异步借书 / 还书，然后局部刷新表格
     async function borrowOrReturn(action, isbn) {
-        const url = action === "borrow"
-            ? `/api/orm/jpa/borrow/${isbn}`
-            : `/api/orm/plus/return/${isbn}`;
+        const url = `/api/books/${isbn}/${action}`;
         try {
             statusText.textContent = "处理中...";
-            await fetchJson(url);
-            await loadBooks(); // 重新局部拉取列表
+            await fetchJson(url, { method: "POST" });
+            await loadBooks();
         } catch (err) {
             statusText.textContent = err.message;
         }
